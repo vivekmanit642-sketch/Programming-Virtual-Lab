@@ -43,7 +43,7 @@ Each language currently has one practical object. Add another object to that lan
 
 For Python's short programs, use meaningful token blocks and set `blockJoiner` to `""`; do not add invalid syntax just to lengthen a puzzle. Keep examples and expected text accurate for each language. The current header intentionally exposes only Practical 001; extending navigation to additional curriculum data is a separate step.
 
-The reusable UI helpers are in [`components.js`](./components.js); game/difficulty and mistake logic, progress persistence, line-by-line theory, simulation, debugging, and the practice view are composed in [`app.js`](./app.js). The same-origin compiler client and response validation are isolated in [`compiler-client.js`](./compiler-client.js). Progress, selected page, and code drafts are stored in browser `localStorage`.
+The reusable UI helpers are in [`components.js`](./components.js); game/difficulty and mistake logic, progress persistence, line-by-line theory, simulation, debugging, and the practice view are composed in [`app.js`](./app.js). The same-origin compiler client and response validation are isolated in [`compiler-client.js`](./compiler-client.js). Difficulty and mistake-limit settings are stored separately from game progress, selected page, and code drafts in browser `localStorage`.
 
 ## Compiler backend interface
 

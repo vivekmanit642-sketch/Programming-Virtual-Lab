@@ -1,23 +1,22 @@
-import { codeEditor, consolePanel, escapeHtml, feedbackMessage, sampleTestCase, testCaseResult } from "./components.js";
+import { codeEditor, consolePanel, enhanceCodeEditor, escapeHtml, feedbackMessage, sampleTestCase, testCaseResult } from "./components.js";
 import { compileAndRun, hasCompilerBackend } from "./compiler-client.js";
 
 const STORAGE_KEY = "programming-virtual-lab:v1";
 const LANGUAGE_KEYS = ["c", "cpp", "python", "java"];
 const PAGES = ["game", "theory", "simulation", "debug", "practice"];
+const MISTAKE_LIMITS = ["unlimited", 10, 5, 3, 2, 1, 0];
 const LEVELS = [
-  { number: 1, name: "Beginner", mistakes: 5, mode: "Arrange the correct code" },
-  { number: 2, name: "Easy", mistakes: 3, mode: "Arrange code and correct one error" },
-  { number: 3, name: "Medium", mistakes: 2, mode: "Correct two injected errors" },
-  { number: 4, name: "Hard", mistakes: 1, mode: "Correct multiple errors · no hints" },
-  { number: 5, name: "Expert", mistakes: 0, mode: "Write the program independently · no hints" }
+  { number: 1, name: "Beginner", mode: "Arrange correct code" },
+  { number: 2, name: "Easy", mode: "Arrange and fix one error" },
+  { number: 3, name: "Medium", mode: "Arrange and fix multiple errors" },
+  { number: 4, name: "Hard", mode: "Arrange code fragments and debug" },
+  { number: 5, name: "Expert", mode: "Independent coding" }
 ];
 
 const elements = {
-  language: document.querySelector("#language-select"),
   chapter: document.querySelector("#chapter-select"),
   practical: document.querySelector("#practical-select"),
   title: document.querySelector("#lesson-title"),
-  languageLabel: document.querySelector("#language-label"),
   concept: document.querySelector("#lesson-concept"),
   progressTrack: document.querySelector(".progress-track"),
   progressFill: document.querySelector(".progress-fill"),
@@ -37,6 +36,7 @@ function defaultState() {
     page: "game",
     chapter: "1",
     practical: "001",
+    gameSettings: {},
     games: {},
     drafts: {},
     theoryIndex: {},
@@ -57,7 +57,23 @@ function loadState() {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (!saved) return defaultState();
     const parsed = JSON.parse(saved);
-    return { ...defaultState(), ...parsed };
+    const restored = { ...defaultState(), ...parsed };
+    restored.gameSettings = parsed.gameSettings && typeof parsed.gameSettings === "object"
+      ? { ...parsed.gameSettings }
+      : {};
+    LANGUAGE_KEYS.forEach((language) => {
+      const key = `${language}:001`;
+      const settings = restored.gameSettings[key] || {};
+      const oldGame = restored.games[key];
+      const savedLevel = settings.level ?? oldGame?.level ?? 1;
+      const savedLimit = settings.mistakeLimit;
+      restored.gameSettings[key] = {
+        level: Number.isInteger(savedLevel) && savedLevel >= 1 && savedLevel <= LEVELS.length ? savedLevel : 1,
+        mistakeLimit: MISTAKE_LIMITS.includes(savedLimit) ? savedLimit : 5
+      };
+      if (oldGame) delete oldGame.level;
+    });
+    return restored;
   } catch (error) {
     console.error("Could not load saved lab progress.", error);
     return defaultState();
@@ -89,6 +105,19 @@ function practicalData() {
   return languageData().practicals[0];
 }
 
+function getGameSettings() {
+  const key = keyForLanguage();
+  if (!state.gameSettings[key]) state.gameSettings[key] = { level: 1, mistakeLimit: 5 };
+  const settings = state.gameSettings[key];
+  if (!Number.isInteger(settings.level) || settings.level < 1 || settings.level > LEVELS.length) settings.level = 1;
+  if (!MISTAKE_LIMITS.includes(settings.mistakeLimit)) settings.mistakeLimit = 5;
+  return settings;
+}
+
+function getMistakesRemaining(mistakes, limit = getGameSettings().mistakeLimit) {
+  return limit === "unlimited" ? "Unlimited" : String(Math.max(0, limit - mistakes));
+}
+
 function pageProgress() {
   const data = practicalData();
   const gameDone = Boolean((state.completedLevels[keyForLanguage()] || []).length);
@@ -107,12 +136,14 @@ function updateProgress() {
 }
 
 function updateHeader() {
-  const language = languageData();
   const practical = practicalData();
-  elements.language.value = state.language;
   elements.chapter.value = state.chapter;
   elements.practical.value = state.practical;
-  elements.languageLabel.textContent = language.name;
+  document.querySelectorAll(".language-button[data-language]").forEach((button) => {
+    const active = button.dataset.language === state.language;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
   elements.title.textContent = practical.title;
   elements.concept.textContent = practical.concept;
 }
@@ -150,14 +181,15 @@ function render() {
 
 function getGame() {
   const key = keyForLanguage();
+  const settings = getGameSettings();
   if (!state.games[key]) {
-    state.games[key] = { level: 1, mistakes: 0, placed: [], blockOrder: [], arranged: false, code: "", undoCode: "", complete: false, failed: false };
+    state.games[key] = { mistakes: 0, placed: [], blockOrder: [], arranged: false, code: "", undoCode: "", complete: false, failed: false };
   }
-  const expectedBlockCount = gameBlocks(state.games[key].level).length;
+  const expectedBlockCount = gameBlocks(settings.level).length;
   if (!Array.isArray(state.games[key].blockOrder) || state.games[key].blockOrder.length !== expectedBlockCount) {
     state.games[key].blockOrder = shuffledBlockOrder(expectedBlockCount);
     state.games[key].placed = [];
-    if (state.games[key].level >= 2 && state.games[key].level <= 4) {
+    if (settings.level >= 2 && settings.level <= 4) {
       state.games[key].arranged = false;
       state.games[key].code = "";
     }
@@ -227,15 +259,21 @@ function getCodeProgress(source, expected) {
 function renderGame() {
   const practical = practicalData();
   const game = getGame();
-  const level = LEVELS[game.level - 1];
-  const isArrangementLevel = game.level >= 2 && game.level <= 4;
-  const isArrange = game.level === 1 || (isArrangementLevel && !game.arranged);
-  const isExpert = game.level === 5;
-  const showHints = game.level < 4;
-  const currentBlocks = gameBlocks(game.level);
-  const levelButtons = LEVELS.map((item) => {
-    const complete = (state.completedLevels[keyForLanguage()] || []).includes(item.number);
-    return `<button class="level-button${item.number === game.level ? " is-active" : ""}${complete ? " is-complete" : ""}" type="button" data-action="level" data-level="${item.number}" aria-pressed="${item.number === game.level}">${item.number}. ${item.name}</button>`;
+  const settings = getGameSettings();
+  const levelNumber = settings.level;
+  const level = LEVELS[levelNumber - 1];
+  const mistakeLimit = settings.mistakeLimit;
+  const mistakeLimitLabel = mistakeLimit === "unlimited" ? "Unlimited" : String(mistakeLimit);
+  const isArrangementLevel = levelNumber >= 2 && levelNumber <= 4;
+  const isArrange = levelNumber === 1 || (isArrangementLevel && !game.arranged);
+  const isExpert = levelNumber === 5;
+  const showHints = levelNumber < 4;
+  const currentBlocks = gameBlocks(levelNumber);
+  const levelOptions = LEVELS.map((item) => `<option value="${item.number}"${item.number === levelNumber ? " selected" : ""}>Level ${item.number} - ${item.name}: ${escapeHtml(item.mode)}.</option>`).join("");
+  const limitOptions = MISTAKE_LIMITS.map((limit) => {
+    const value = limit === "unlimited" ? "unlimited" : String(limit);
+    const label = limit === "unlimited" ? "Unlimited" : String(limit);
+    return `<option value="${value}"${limit === mistakeLimit ? " selected" : ""}>${label}</option>`;
   }).join("");
   const blocks = game.blockOrder.map((index) => {
     const block = currentBlocks[index];
@@ -245,31 +283,32 @@ function renderGame() {
   const placed = game.placed.map((blockIndex, index) => `<div class="placed-block"><span class="line-number">${index + 1}</span><code>${escapeHtml(currentBlocks[blockIndex])}</code></div>`).join("");
   const workspace = isArrange
     ? `<div class="code-workspace" id="code-workspace" aria-label="Student code workspace" aria-dropeffect="move">${placed || `<span class="workspace-placeholder">Click a code block or drag it here</span>`}</div>`
-    : codeEditor({ id: "game-editor", label: `Editable ${languageData().name} source code`, value: game.code, disabled: game.complete || game.failed });
-  const errorCount = (practical.errors[String(game.level)] || []).reduce((total, error) => total + (error.count || 1), 0);
+    : codeEditor({ id: "game-editor", label: `Editable ${languageData().name} source code`, value: game.code, disabled: game.complete || game.failed, language: state.language });
+  const errorCount = (practical.errors[String(levelNumber)] || []).reduce((total, error) => total + (error.count || 1), 0);
   const bank = isArrange
     ? `<div class="code-bank" id="code-bank" aria-label="Shuffled code bank">${blocks}</div>`
     : `<div class="code-bank code-bank-note"><p class="block-instruction">${isExpert ? "Write the complete program from memory." : "Repair the program by editing its source."}</p><p class="level-note">${isExpert ? "No code bank or hints at this level." : `${errorCount} injected error${errorCount === 1 ? "" : "s"} to correct.`}</p></div>`;
   const progressText = isArrange
     ? `${game.placed.length}/${currentBlocks.length}`
     : `${getCodeProgress(game.code, practical.sourceLines.join("\n"))}%`;
+  const progressPercent = isArrange
+    ? Math.round((game.placed.length / currentBlocks.length) * 100)
+    : getCodeProgress(game.code, practical.sourceLines.join("\n"));
   const gameCompleted = game.complete;
   const status = gameStatus(game, level);
+  const remaining = getMistakesRemaining(game.mistakes, mistakeLimit);
   document.querySelector("#game-content").innerHTML = `
-    <div class="section-heading">
-      <div><h2>Build the program</h2><p>Arrange the statements, repair the code, or write the solution independently.</p></div>
-      <span class="eyebrow-small">Challenge ${String(game.level).padStart(2, "0")} of 05</span>
-    </div>
-    <div class="problem-banner">
+    <div class="problem-banner game-prompt">
       <span class="problem-icon" aria-hidden="true">?</span>
-      <div><strong>Problem</strong><p>Write a ${escapeHtml(languageData().name)} program that displays <code>Hello, World!</code> in the console.</p></div>
+      <div><strong>Challenge ${String(levelNumber).padStart(2, "0")} of 05</strong><p>Write a ${escapeHtml(languageData().name)} program that prints this lesson's title in the console.</p></div>
     </div>
-    <div class="game-toolbar">
-      <div class="difficulty-list" aria-label="Difficulty levels">${levelButtons}</div>
+    <div class="game-toolbar" role="group" aria-label="Difficulty and mistake settings">
+      <label class="toolbar-field" for="game-level-select"><span>Difficulty Level</span><select id="game-level-select" class="toolbar-select">${levelOptions}</select></label>
+      <label class="toolbar-field" for="mistake-limit-select"><span>Mistakes Allowed</span><select id="mistake-limit-select" class="toolbar-select">${limitOptions}</select></label>
       <div class="mistake-dashboard" aria-label="Challenge status">
-        <div class="mini-metric"><span class="metric-label">Code progress</span><span class="metric-value">${progressText}</span></div>
-        <div class="mini-metric"><span class="metric-label">Mistakes used</span><span class="metric-value mistake-value${game.mistakes > 0 ? " is-danger" : ""}">${game.mistakes}</span></div>
-        <div class="mini-metric"><span class="metric-label">Remaining</span><span class="metric-value mistake-value${level.mistakes - game.mistakes <= 1 ? " is-safe" : ""}">${Math.max(0, level.mistakes - game.mistakes)}</span></div>
+        <div class="mini-metric metric-progress"><span class="metric-label">Code Progress</span><span class="metric-value" data-code-progress>${progressText}</span><span class="metric-track" role="progressbar" aria-label="Code progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progressPercent}"><span class="metric-fill" style="width:${progressPercent}%"></span></span></div>
+        <div class="mini-metric"><span class="metric-label">Mistakes Used</span><span class="metric-value" data-mistakes-used>${game.mistakes}</span></div>
+        <div class="mini-metric"><span class="metric-label">Mistakes Remaining</span><span class="metric-value" data-mistakes-remaining>${remaining}</span></div>
       </div>
     </div>
     <div class="game-grid">
@@ -278,31 +317,53 @@ function renderGame() {
         <div class="panel-body"><ol class="algorithm-list">${practical.algorithm.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol></div>
       </section>
       <section class="work-panel" aria-labelledby="bank-heading">
-        <div class="panel-heading"><h3 id="bank-heading">${isArrange ? "Shuffled code bank" : "Challenge brief"}</h3><span class="subtle-label">${isArrange ? "Drag or click" : `Level ${game.level}`}</span></div>
+        <div class="panel-heading"><h3 id="bank-heading">${isArrange ? "Shuffled code bank" : "Challenge brief"}</h3><span class="subtle-label">${isArrange ? "Drag or click" : `Level ${levelNumber}`}</span></div>
         <div class="panel-body">${bank}</div>
       </section>
       <section class="work-panel" aria-labelledby="workspace-heading">
         <div class="panel-heading"><h3 id="workspace-heading">Student workspace</h3><span class="subtle-label">${escapeHtml(languageData().fileName)}</span></div>
         <div class="panel-body">
           ${workspace}
-          <div class="editor-meta"><span>${isArrange ? "Place blocks in program order" : "Edits and drafts are saved automatically"}</span><span>${game.mistakes}/${level.mistakes} mistakes</span></div>
-          <div class="game-actions">
-            <button class="button button-sm" type="button" data-action="reset-game"><span class="button-icon" aria-hidden="true">↻</span>Reset</button>
-            <button class="button button-sm" type="button" data-action="undo" ${gameCompleted || game.failed || (isArrange ? !game.placed.length : !game.undoCode) ? "disabled" : ""}><span class="button-icon" aria-hidden="true">↶</span>Undo</button>
-            ${showHints ? `<button class="button button-sm button-quiet" type="button" data-action="hint" ${gameCompleted || game.failed ? "disabled" : ""}>Hint</button>` : ""}
-            <button class="button button-primary button-sm" type="button" data-action="run-game" ${gameCompleted || game.failed ? "disabled" : ""}><span class="button-icon" aria-hidden="true">▶</span>${isArrange ? game.level === 1 ? "Check code" : "Check arrangement" : "Check solution"}</button>
-            ${gameCompleted ? `<button class="button button-sm next-level" type="button" data-action="next-level" ${game.level === LEVELS.length ? "disabled" : ""}>${game.level === 5 ? "All levels complete" : "Next level"} <span aria-hidden="true">→</span></button>` : ""}
-          </div>
-          <div id="game-hint" class="hint-message" ${game.hint ? "" : "hidden"}>${escapeHtml(game.hint || "")}</div>
-          <div id="game-feedback">${status}</div>
-          ${consolePanel({ title: "Expected output preview", status: "Educational check · not compiled", output: game.complete ? "Hello, World!" : "No program has been executed. Complete the educational source check to view the expected behavior.", empty: !game.complete })}
-          <div class="sim-banner">The solution is compared with the reference source. No compiler is connected and no code is executed.</div>
-          <p class="level-note">Level ${game.level}: ${escapeHtml(level.mode)}. ${level.mistakes} mistake${level.mistakes === 1 ? "" : "s"} allowed.</p>
+          <div class="editor-meta"><span>${isArrange ? "Place blocks in program order" : "Edits and drafts are saved automatically"}</span><span data-editor-mistakes>${game.mistakes}/${mistakeLimitLabel} mistakes</span></div>
         </div>
       </section>
+    </div>
+    <div class="game-lower">
+      <div class="game-control-area">
+        <div class="game-actions">
+          <button class="button button-sm" type="button" data-action="reset-game"><span class="button-icon" aria-hidden="true">↻</span>Reset</button>
+          <button class="button button-sm" type="button" data-action="undo" ${gameCompleted || game.failed || (isArrange ? !game.placed.length : !game.undoCode) ? "disabled" : ""}><span class="button-icon" aria-hidden="true">↶</span>Undo</button>
+          ${showHints ? `<button class="button button-sm button-quiet" type="button" data-action="hint" ${gameCompleted || game.failed ? "disabled" : ""}>Hint</button>` : ""}
+          <button class="button button-primary button-sm" type="button" data-action="run-game" ${gameCompleted || game.failed ? "disabled" : ""}><span class="button-icon" aria-hidden="true">▶</span>${isArrange ? levelNumber === 1 ? "Check code" : "Check arrangement" : "Run Code"}</button>
+          ${gameCompleted ? `<button class="button button-sm next-level" type="button" data-action="next-level" ${levelNumber === LEVELS.length ? "disabled" : ""}>${levelNumber === 5 ? "All levels complete" : "Next level"} <span aria-hidden="true">→</span></button>` : ""}
+        </div>
+        <div id="game-hint" class="hint-message" ${game.hint ? "" : "hidden"}>${escapeHtml(game.hint || "")}</div>
+        <div id="game-feedback">${status}</div>
+      </div>
+      <div class="game-output">${consolePanel({ title: "Expected output preview", status: "Educational check · not compiled", output: game.complete ? "Hello, World!" : "Complete the source check to preview expected output.", empty: !game.complete })}</div>
     </div>`;
   const content = document.querySelector("#game-content");
   content.onclick = handleGameClick;
+  content.querySelector("#game-level-select").addEventListener("change", (event) => {
+    startLevel(Number(event.target.value));
+  });
+  content.querySelector("#mistake-limit-select").addEventListener("change", (event) => {
+    settings.mistakeLimit = event.target.value === "unlimited" ? "unlimited" : Number(event.target.value);
+    const currentGame = getGame();
+    if (!currentGame.complete) {
+      if (settings.mistakeLimit !== "unlimited" && currentGame.mistakes > settings.mistakeLimit) {
+        currentGame.failed = true;
+        currentGame.feedback = `Mistakes used (${currentGame.mistakes}) exceed the new ${settings.mistakeLimit}-mistake limit. Increase the allowance or reset this level to continue.`;
+        currentGame.feedbackType = "error";
+      } else if (currentGame.failed) {
+        currentGame.failed = false;
+        currentGame.feedback = "";
+        currentGame.feedbackType = "";
+      }
+    }
+    saveState();
+    renderGame();
+  });
   content.ondragstart = handleDragStart;
   const workspaceElement = content.querySelector("#code-workspace");
   if (workspaceElement) {
@@ -310,13 +371,17 @@ function renderGame() {
     workspaceElement.ondrop = handleDrop;
   }
   const editor = content.querySelector("#game-editor");
-  if (editor) editor.addEventListener("input", handleGameEditorInput);
+  if (editor) {
+    enhanceCodeEditor(editor);
+    editor.addEventListener("input", handleGameEditorInput);
+  }
 }
 
 function startLevel(levelNumber) {
   if (!Number.isInteger(levelNumber) || levelNumber < 1 || levelNumber > 5) return;
+  const settings = getGameSettings();
+  settings.level = levelNumber;
   const game = getGame();
-  game.level = levelNumber;
   game.mistakes = 0;
   game.placed = [];
   game.blockOrder = shuffledBlockOrder(gameBlocks(levelNumber).length);
@@ -334,8 +399,8 @@ function startLevel(levelNumber) {
 
 function addMistake(game) {
   game.mistakes += 1;
-  const limit = LEVELS[game.level - 1].mistakes;
-  if (game.mistakes > limit) {
+  const limit = getGameSettings().mistakeLimit;
+  if (limit !== "unlimited" && game.mistakes > limit) {
     game.failed = true;
     game.feedback = `The ${limit}-mistake limit has been exceeded. Reset the level to try again.`;
     game.feedbackType = "error";
@@ -352,19 +417,21 @@ function completeGame(game) {
   game.feedback = "Correct. The program matches the expected solution for this challenge.";
   game.feedbackType = "success";
   const key = keyForLanguage();
-  state.completedLevels[key] = [...new Set([...(state.completedLevels[key] || []), game.level])];
+  const levelNumber = getGameSettings().level;
+  state.completedLevels[key] = [...new Set([...(state.completedLevels[key] || []), levelNumber])];
   saveState();
   renderGame();
   updateProgress();
-  announce(`Level ${game.level} complete.`);
+  announce(`Level ${levelNumber} complete.`);
 }
 
 function placeBlock(index) {
   const game = getGame();
   const practical = practicalData();
-  const isArrangementLevel = game.level >= 2 && game.level <= 4 && !game.arranged;
-  if ((game.level !== 1 && !isArrangementLevel) || game.complete || game.failed || game.placed.includes(index)) return;
-  const currentBlocks = gameBlocks(game.level);
+  const levelNumber = getGameSettings().level;
+  const isArrangementLevel = levelNumber >= 2 && levelNumber <= 4 && !game.arranged;
+  if ((levelNumber !== 1 && !isArrangementLevel) || game.complete || game.failed || game.placed.includes(index)) return;
+  const currentBlocks = gameBlocks(levelNumber);
   const expectedIndex = game.placed.length;
   game.placed.push(index);
   if (index !== expectedIndex) {
@@ -373,13 +440,13 @@ function placeBlock(index) {
     const updated = getGame();
     updated.placed = game.placed;
   }
-  const assembled = joinGameBlocks(game.level, game.placed.map((blockIndex) => currentBlocks[blockIndex]));
+  const assembled = joinGameBlocks(levelNumber, game.placed.map((blockIndex) => currentBlocks[blockIndex]));
   if (game.placed.length === currentBlocks.length) {
-    if (game.level === 1 && codeMatches(assembled, practical.sourceLines.join("\n"))) {
+    if (levelNumber === 1 && codeMatches(assembled, practical.sourceLines.join("\n"))) {
       completeGame(game);
       return;
     }
-    if (isArrangementLevel && codeMatches(assembled, gameStartCode(game.level))) {
+    if (isArrangementLevel && codeMatches(assembled, gameStartCode(levelNumber))) {
       game.arranged = true;
       game.code = assembled;
     }
@@ -408,7 +475,13 @@ function handleGameEditorInput(event) {
   game.feedback = "";
   game.hint = "";
   const progress = document.querySelector("#game-content .mistake-dashboard .mini-metric .metric-value");
-  if (progress) progress.textContent = `${getCodeProgress(game.code, practicalData().sourceLines.join("\n"))}%`;
+  const percentage = getCodeProgress(game.code, practicalData().sourceLines.join("\n"));
+  if (progress) progress.textContent = `${percentage}%`;
+  const progressBar = document.querySelector("#game-content .metric-progress .metric-track");
+  if (progressBar) {
+    progressBar.setAttribute("aria-valuenow", String(percentage));
+    progressBar.querySelector(".metric-fill").style.width = `${percentage}%`;
+  }
   const undoButton = document.querySelector('#game-content [data-action="undo"]');
   if (undoButton) undoButton.disabled = false;
   document.querySelector("#game-feedback").replaceChildren();
@@ -425,11 +498,11 @@ function handleGameClick(event) {
   const button = event.target.closest("[data-action]");
   if (!button) return;
   const game = getGame();
+  const levelNumber = getGameSettings().level;
   const action = button.dataset.action;
-  if (action === "level") startLevel(Number(button.dataset.level));
-  if (action === "reset-game") startLevel(game.level);
+  if (action === "reset-game") startLevel(levelNumber);
   if (action === "undo") {
-    if (game.level === 1 || (game.level >= 2 && game.level <= 4 && !game.arranged)) game.placed.pop();
+    if (levelNumber === 1 || (levelNumber >= 2 && levelNumber <= 4 && !game.arranged)) game.placed.pop();
     else if (game.undoCode) {
       const current = game.code;
       game.code = game.undoCode;
@@ -442,16 +515,16 @@ function handleGameClick(event) {
   }
   if (action === "hint") {
     const hints = practicalData().hints;
-    const hintIndex = game.level === 1 ? game.placed.length : game.level - 2;
+    const hintIndex = levelNumber === 1 ? game.placed.length : levelNumber - 2;
     game.hint = hints[Math.min(Math.max(0, hintIndex), hints.length - 1)];
     saveState();
     renderGame();
   }
   if (action === "run-game") {
-    if (game.level >= 2 && game.level <= 4 && !game.arranged) {
-      const currentBlocks = gameBlocks(game.level);
-      const source = joinGameBlocks(game.level, game.placed.map((index) => currentBlocks[index]));
-      if (game.placed.length === currentBlocks.length && codeMatches(source, gameStartCode(game.level))) {
+    if (levelNumber >= 2 && levelNumber <= 4 && !game.arranged) {
+      const currentBlocks = gameBlocks(levelNumber);
+      const source = joinGameBlocks(levelNumber, game.placed.map((index) => currentBlocks[index]));
+      if (game.placed.length === currentBlocks.length && codeMatches(source, gameStartCode(levelNumber))) {
         game.arranged = true;
         game.code = source;
         saveState();
@@ -461,13 +534,13 @@ function handleGameClick(event) {
       }
       return;
     }
-    const source = game.level === 1
-      ? joinGameBlocks(game.level, game.placed.map((index) => practicalData().blocks[index]))
+    const source = levelNumber === 1
+      ? joinGameBlocks(levelNumber, game.placed.map((index) => practicalData().blocks[index]))
       : game.code;
     if (codeMatches(source, practicalData().sourceLines.join("\n"))) completeGame(game);
     else addMistake(game);
   }
-  if (action === "next-level" && game.level < 5 && game.complete) startLevel(game.level + 1);
+  if (action === "next-level" && levelNumber < 5 && game.complete) startLevel(levelNumber + 1);
 }
 
 function theoryIndex() {
@@ -696,7 +769,7 @@ function renderDebug() {
       <section class="work-panel">
         <div class="panel-heading"><h3>Incorrect program</h3><span class="subtle-label">${escapeHtml(languageData().fileName)}</span></div>
         <div class="panel-body">
-          ${codeEditor({ id: "debug-editor", label: "Editable debugging challenge source code", value: code, disabled: completed })}
+          ${codeEditor({ id: "debug-editor", label: "Editable debugging challenge source code", value: code, disabled: completed, language: state.language })}
           <div class="action-row">
             <button class="button button-primary" type="button" data-debug-action="check" ${completed ? "disabled" : ""}>Check repair</button>
             <button class="button" type="button" data-debug-action="reset">Reset code</button>
@@ -714,6 +787,7 @@ function renderDebug() {
       </aside>
     </div>`;
   const editor = document.querySelector("#debug-editor");
+  enhanceCodeEditor(editor);
   editor.addEventListener("input", () => {
     state.drafts[keyForLanguage("debug")] = editor.value;
     saveState();
@@ -806,7 +880,7 @@ function renderPractice() {
       <section class="work-panel">
         <div class="panel-heading"><h3>Your ${escapeHtml(languageData().name)} solution</h3><span class="subtle-label">${escapeHtml(languageData().fileName)}</span></div>
         <div class="panel-body">
-          ${codeEditor({ id: "practice-editor", label: `Write your ${languageData().name} solution`, value: code, className: "practice-editor", placeholder: "Write your solution here...", disabled: busy })}
+          ${codeEditor({ id: "practice-editor", label: `Write your ${languageData().name} solution`, value: code, className: "practice-editor", placeholder: "Write your solution here...", disabled: busy, language: state.language })}
           <div class="action-row">
             <button class="button button-primary" type="button" data-practice-action="run" ${!backendReady || busy ? "disabled" : ""} title="${backendReady ? "Compile and run using the configured secure backend" : "Connect a same-origin compiler backend to enable execution"}">Compile &amp; Run</button>
             <button class="button" type="button" data-practice-action="clear" ${busy ? "disabled" : ""}>Clear code</button>
@@ -829,6 +903,7 @@ function renderPractice() {
       </aside>
     </div>`;
   const editor = document.querySelector("#practice-editor");
+  enhanceCodeEditor(editor);
   editor.addEventListener("input", () => {
     state.drafts[keyForLanguage("practice")] = editor.value;
     state.practiceResults[key] = null;
@@ -922,10 +997,12 @@ function handleTabs() {
 }
 
 function handleHeader() {
-  elements.language.addEventListener("change", () => {
+  document.querySelector(".language-switch").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-language]");
+    if (!button) return;
     clearInterval(intervalId);
     intervalId = null;
-    state.language = LANGUAGE_KEYS.includes(elements.language.value) ? elements.language.value : "c";
+    state.language = LANGUAGE_KEYS.includes(button.dataset.language) ? button.dataset.language : "c";
     state.chapter = "1";
     state.practical = "001";
     saveState();

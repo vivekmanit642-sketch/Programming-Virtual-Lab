@@ -7,9 +7,6 @@
     <meta name="description" content="An interactive programming virtual lab by Dr. Vivek Tiwari.">
     <meta name="compiler-endpoint" content="">
     <title>Programming Virtual Lab</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./styles.css">
     <script type="module" src="./app.js"></script>
   </head>
@@ -19,14 +16,16 @@
         <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
         <span>Programming <strong>Virtual Lab</strong></span>
       </a>
-      <div class="header-controls">
-        <label class="sr-only" for="language-select">Programming language</label>
-        <select id="language-select" class="header-select" aria-label="Programming language">
-          <option value="c">C</option>
-          <option value="cpp">C++</option>
-          <option value="python">Python</option>
-          <option value="java">Java</option>
-        </select>
+      <div class="language-switch" role="group" aria-label="Programming language">
+        <button class="language-button is-active" type="button" data-language="c" aria-pressed="true">C</button>
+        <button class="language-button" type="button" data-language="cpp" aria-pressed="false">C++</button>
+        <button class="language-button" type="button" data-language="python" aria-pressed="false">Python</button>
+        <button class="language-button" type="button" data-language="java" aria-pressed="false">Java</button>
+      </div>
+    </header>
+
+    <nav class="context-toolbar" aria-label="Practical controls">
+      <div class="context-selectors">
         <label class="sr-only" for="chapter-select">Chapter</label>
         <select id="chapter-select" class="header-select chapter-select" aria-label="Chapter">
           <option value="1">Chapter 01 · Getting started</option>
@@ -47,6 +46,13 @@
           <option value="001">Practical 001</option>
         </select>
       </div>
+      <div class="lesson-progress">
+        <span class="progress-label">Practical progress</span>
+        <div class="progress-track" role="progressbar" aria-label="Practical progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span class="progress-fill"></span>
+        </div>
+        <span id="progress-value" class="progress-value">0%</span>
+      </div>
       <div class="header-actions">
         <button id="previous-practical" class="icon-button" type="button" aria-label="Previous practical" disabled title="No earlier practical is available yet">←</button>
         <button id="next-practical" class="icon-button" type="button" aria-label="Next practical" disabled title="Only Practical 001 is included in this release">→</button>
@@ -54,21 +60,13 @@
           <span aria-hidden="true">⛶</span><span class="fullscreen-label">Present</span>
         </button>
       </div>
-    </header>
+    </nav>
 
     <main id="lab" class="lab-shell">
       <section class="lesson-heading" aria-labelledby="lesson-title">
         <div class="lesson-title-wrap">
-          <div class="eyebrow"><span id="language-label">C</span><span class="eyebrow-dot"></span><span>Chapter 01</span><span class="eyebrow-dot"></span><span>Practical 001</span></div>
           <h1 id="lesson-title">Hello, World!</h1>
           <p id="lesson-concept">Program structure and output</p>
-        </div>
-        <div class="lesson-progress">
-          <span class="progress-label">Your progress</span>
-          <div class="progress-track" role="progressbar" aria-label="Practical progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <span class="progress-fill"></span>
-          </div>
-          <span id="progress-value" class="progress-value">0%</span>
         </div>
       </section>
 
