@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#14243d">
+    <meta name="description" content="An interactive programming virtual lab by Dr. Vivek Tiwari.">
+    <meta name="compiler-endpoint" content="">
+    <title>Programming Virtual Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="Programming Virtual Lab home">
+        <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
+        <span>Programming <strong>Virtual Lab</strong></span>
+      </a>
+      <div class="header-controls">
+        <label class="sr-only" for="language-select">Programming language</label>
+        <select id="language-select" class="header-select" aria-label="Programming language">
+          <option value="c">C</option>
+          <option value="cpp">C++</option>
+          <option value="python">Python</option>
+          <option value="java">Java</option>
+        </select>
+        <label class="sr-only" for="chapter-select">Chapter</label>
+        <select id="chapter-select" class="header-select chapter-select" aria-label="Chapter">
+          <option value="1">Chapter 01 · Getting started</option>
+          <option value="2" disabled>Chapter 02 · Coming soon</option>
+          <option value="3" disabled>Chapter 03 · Coming soon</option>
+          <option value="4" disabled>Chapter 04 · Coming soon</option>
+          <option value="5" disabled>Chapter 05 · Coming soon</option>
+          <option value="6" disabled>Chapter 06 · Coming soon</option>
+          <option value="7" disabled>Chapter 07 · Coming soon</option>
+          <option value="8" disabled>Chapter 08 · Coming soon</option>
+          <option value="9" disabled>Chapter 09 · Coming soon</option>
+          <option value="10" disabled>Chapter 10 · Coming soon</option>
+          <option value="11" disabled>Chapter 11 · Coming soon</option>
+          <option value="12" disabled>Chapter 12 · Coming soon</option>
+        </select>
+        <label class="sr-only" for="practical-select">Practical</label>
+        <select id="practical-select" class="header-select practical-select" aria-label="Practical">
+          <option value="001">Practical 001</option>
+        </select>
+      </div>
+      <div class="header-actions">
+        <button id="previous-practical" class="icon-button" type="button" aria-label="Previous practical" disabled title="No earlier practical is available yet">←</button>
+        <button id="next-practical" class="icon-button" type="button" aria-label="Next practical" disabled title="Only Practical 001 is included in this release">→</button>
+        <button id="fullscreen-button" class="fullscreen-button" type="button">
+          <span aria-hidden="true">⛶</span><span class="fullscreen-label">Present</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="lab" class="lab-shell">
+      <section class="lesson-heading" aria-labelledby="lesson-title">
+        <div class="lesson-title-wrap">
+          <div class="eyebrow"><span id="language-label">C</span><span class="eyebrow-dot"></span><span>Chapter 01</span><span class="eyebrow-dot"></span><span>Practical 001</span></div>
+          <h1 id="lesson-title">Hello, World!</h1>
+          <p id="lesson-concept">Program structure and output</p>
+        </div>
+        <div class="lesson-progress">
+          <span class="progress-label">Your progress</span>
+          <div class="progress-track" role="progressbar" aria-label="Practical progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span class="progress-fill"></span>
+          </div>
+          <span id="progress-value" class="progress-value">0%</span>
+        </div>
+      </section>
+
+      <nav class="tabs" aria-label="Practical learning pages" role="tablist">
+        <button class="tab-button is-active" id="tab-game" type="button" role="tab" aria-selected="true" aria-controls="page-game" data-page="game"><span class="tab-number">01</span>Game</button>
+        <button class="tab-button" id="tab-theory" type="button" role="tab" aria-selected="false" aria-controls="page-theory" data-page="theory"><span class="tab-number">02</span>Theory</button>
+        <button class="tab-button" id="tab-simulation" type="button" role="tab" aria-selected="false" aria-controls="page-simulation" data-page="simulation"><span class="tab-number">03</span>Simulation</button>
+        <button class="tab-button" id="tab-debug" type="button" role="tab" aria-selected="false" aria-controls="page-debug" data-page="debug"><span class="tab-number">04</span>Debug</button>
+        <button class="tab-button" id="tab-practice" type="button" role="tab" aria-selected="false" aria-controls="page-practice" data-page="practice"><span class="tab-number">05</span>Practice</button>
+      </nav>
+
+      <section id="page-game" class="page-panel" role="tabpanel" aria-labelledby="tab-game">
+        <div id="game-content"></div>
+      </section>
+      <section id="page-theory" class="page-panel" role="tabpanel" aria-labelledby="tab-theory" hidden>
+        <div id="theory-content"></div>
+      </section>
+      <section id="page-simulation" class="page-panel" role="tabpanel" aria-labelledby="tab-simulation" hidden>
+        <div id="simulation-content"></div>
+      </section>
+      <section id="page-debug" class="page-panel" role="tabpanel" aria-labelledby="tab-debug" hidden>
+        <div id="debug-content"></div>
+      </section>
+      <section id="page-practice" class="page-panel" role="tabpanel" aria-labelledby="tab-practice" hidden>
+        <div id="practice-content"></div>
+      </section>
+
+      <footer class="site-footer">
+        <span>Programming Virtual Lab <span class="footer-divider">·</span> Created by <strong>Dr. Vivek Tiwari</strong></span>
+        <span class="backend-status"><span class="status-dot"></span>Educational demo · compiler not connected</span>
+      </footer>
+    </main>
+    <div id="live-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  </body>
+</html>

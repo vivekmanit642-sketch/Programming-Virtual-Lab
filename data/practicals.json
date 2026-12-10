@@ -1,0 +1,443 @@
+{
+  "schemaVersion": 1,
+  "languages": {
+    "c": {
+      "name": "C",
+      "fileName": "main.c",
+      "practicals": [
+        {
+          "id": "001",
+          "title": "Hello, World!",
+          "concept": "Program structure and output",
+          "sourceLines": [
+            "#include <stdio.h>",
+            "int main() {",
+            "    printf(\"Hello, World!\\n\");",
+            "    return 0;",
+            "}"
+          ],
+          "algorithm": [
+            "Begin the program.",
+            "Load the standard input/output declarations.",
+            "Enter the main function, where execution begins.",
+            "Print Hello, World! to the console.",
+            "Return 0 to report successful completion."
+          ],
+          "blocks": [
+            "#include <stdio.h>",
+            "int main() {",
+            "    printf(\"Hello, World!\\n\");",
+            "    return 0;",
+            "}"
+          ],
+          "hints": [
+            "C needs its standard I/O declaration before printf can be used.",
+            "Execution begins in main.",
+            "The output statement belongs inside main."
+          ],
+          "errors": {
+            "2": [
+              {
+                "lineIndex": 2,
+                "replacement": "    printf(\"Hello World!\\n\");"
+              }
+            ],
+            "3": [
+              {
+                "lineIndex": 2,
+                "replacement": "    prinf(\"Hello, World!\\n\");"
+              },
+              {
+                "lineIndex": 3,
+                "replacement": "    return 1;"
+              }
+            ],
+            "4": [
+              {
+                "lineIndex": 0,
+                "replacement": "#include <stdlib.h>"
+              },
+              {
+                "lineIndex": 2,
+                "replacement": "    printf(\"Hello World!\\n\");"
+              },
+              {
+                "lineIndex": 3,
+                "replacement": "    return 1;"
+              }
+            ]
+          },
+          "theory": [
+            {
+              "meaning": "This preprocessor directive makes the declarations for standard input and output available, including printf.",
+              "concept": "A library header prepares the program to use a feature provided by the C standard library.",
+              "keywords": ["#", "include", "<stdio.h>"],
+              "illustration": "library"
+            },
+            {
+              "meaning": "This declares main, the function where a C program begins running. The opening brace starts its body.",
+              "concept": "A function groups instructions. The operating system starts this program by calling main.",
+              "keywords": ["int", "main", "()", "{"],
+              "illustration": "entry"
+            },
+            {
+              "meaning": "printf sends the text to the console. The \\n escape sequence moves the cursor to a new line.",
+              "concept": "A function call passes text in parentheses; the quoted characters form a string.",
+              "keywords": ["printf", "()", "\"...\"", "\\n", ";"],
+              "illustration": "output"
+            },
+            {
+              "meaning": "Returning 0 from main indicates that the program finished successfully.",
+              "concept": "The return statement sends a status value from main back to the environment.",
+              "keywords": ["return", "0", ";"],
+              "illustration": "return"
+            },
+            {
+              "meaning": "This closing brace ends the body of main.",
+              "concept": "Braces mark the beginning and end of a block in C.",
+              "keywords": ["}"],
+              "illustration": "block"
+            }
+          ],
+          "debugLines": [
+            "#include <stdio.h>",
+            "int main() {",
+            "    prinft(\"Hello, World!\\n\");",
+            "    return 0;",
+            "}"
+          ],
+          "debugFeedback": "Check the spelling of the standard output function. C function names are case-sensitive.",
+          "practice": {
+            "title": "Personalized greeting",
+            "statement": "Write a program that reads one name and prints a greeting in the exact format shown.",
+            "input": "One name on a single line.",
+            "output": "Print Welcome, followed by the name and an exclamation mark.",
+            "samples": [
+              {
+                "input": "Amina",
+                "output": "Welcome, Amina!"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "cpp": {
+      "name": "C++",
+      "fileName": "main.cpp",
+      "practicals": [
+        {
+          "id": "001",
+          "title": "Hello, World!",
+          "concept": "Program structure and output",
+          "sourceLines": [
+            "#include <iostream>",
+            "int main() {",
+            "    std::cout << \"Hello, World!\" << std::endl;",
+            "    return 0;",
+            "}"
+          ],
+          "algorithm": [
+            "Begin the program.",
+            "Include the standard stream declarations.",
+            "Enter the main function, where execution begins.",
+            "Send Hello, World! to the standard output stream.",
+            "Return 0 to report successful completion."
+          ],
+          "blocks": [
+            "#include <iostream>",
+            "int main() {",
+            "    std::cout << \"Hello, World!\" << std::endl;",
+            "    return 0;",
+            "}"
+          ],
+          "hints": [
+            "Include iostream to use the standard output stream.",
+            "Execution begins in main.",
+            "The insertion operator sends text to std::cout."
+          ],
+          "errors": {
+            "2": [
+              {
+                "lineIndex": 2,
+                "replacement": "    std::cout << \"Hello World!\" << std::endl;"
+              }
+            ],
+            "3": [
+              {
+                "lineIndex": 2,
+                "replacement": "    std::cot << \"Hello, World!\" << std::endl;"
+              },
+              {
+                "lineIndex": 3,
+                "replacement": "    return 1;"
+              }
+            ],
+            "4": [
+              {
+                "lineIndex": 0,
+                "replacement": "#include <vector>"
+              },
+              {
+                "lineIndex": 2,
+                "replacement": "    std::cout << \"Hello World!\" << std::endl;"
+              },
+              {
+                "lineIndex": 3,
+                "replacement": "    return 1;"
+              }
+            ]
+          },
+          "theory": [
+            {
+              "meaning": "This directive includes the declarations for C++ input and output streams, including std::cout.",
+              "concept": "A library header makes a collection of declarations available to the program.",
+              "keywords": ["#", "include", "<iostream>"],
+              "illustration": "library"
+            },
+            {
+              "meaning": "This declares main, where a C++ program begins running. The opening brace starts the function body.",
+              "concept": "A function groups instructions. The runtime starts this program by calling main.",
+              "keywords": ["int", "main", "()", "{"],
+              "illustration": "entry"
+            },
+            {
+              "meaning": "The insertion operator sends the quoted text to std::cout. std::endl ends the line.",
+              "concept": "The stream operator moves data into an output stream; chained operators send items in order.",
+              "keywords": ["std::cout", "<<", "\"...\"", "std::endl", ";"],
+              "illustration": "output"
+            },
+            {
+              "meaning": "Returning 0 from main indicates that the program finished successfully.",
+              "concept": "The return statement sends a status value from main back to the environment.",
+              "keywords": ["return", "0", ";"],
+              "illustration": "return"
+            },
+            {
+              "meaning": "This closing brace ends the body of main.",
+              "concept": "Braces mark the beginning and end of a block in C++.",
+              "keywords": ["}"],
+              "illustration": "block"
+            }
+          ],
+          "debugLines": [
+            "#include <iostream>",
+            "int main() {",
+            "    std::cout < \"Hello, World!\" << std::endl;",
+            "    return 0;",
+            "}"
+          ],
+          "debugFeedback": "Check the stream insertion operators. C++ uses << to send data into std::cout.",
+          "practice": {
+            "title": "Personalized greeting",
+            "statement": "Write a program that reads one name and prints a greeting in the exact format shown.",
+            "input": "One name on a single line.",
+            "output": "Print Welcome, followed by the name and an exclamation mark.",
+            "samples": [
+              {
+                "input": "Amina",
+                "output": "Welcome, Amina!"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "python": {
+      "name": "Python",
+      "fileName": "main.py",
+      "practicals": [
+        {
+          "id": "001",
+          "title": "Hello, World!",
+          "concept": "Program structure and output",
+          "sourceLines": [
+            "print(\"Hello, World!\")"
+          ],
+          "algorithm": [
+            "Begin the program.",
+            "Call print with the text Hello, World! as its argument.",
+            "The text appears in the console."
+          ],
+          "blocks": ["print", "(", "\"Hello, World!\"", ")"],
+          "blockJoiner": "",
+          "hints": [
+            "The built-in print function writes a value to the console.",
+            "Function arguments are placed between parentheses.",
+            "Keep the greeting as one quoted string."
+          ],
+          "errors": {
+            "2": [
+              {
+                "lineIndex": 0,
+                "replacement": "print(\"Hello World!\")"
+              }
+            ],
+            "3": [
+              {
+                "lineIndex": 0,
+                "replacement": "Print(\"Hello World!\")",
+                "count": 2
+              }
+            ],
+            "4": [
+              {
+                "lineIndex": 0,
+                "replacement": "display(\"Hello World!\")",
+                "count": 2
+              }
+            ]
+          },
+          "errorBlocks": {
+            "2": ["print(", "\"Hello World!\"", ")"],
+            "3": ["Print(", "\"Hello World!\"", ")"],
+            "4": ["display(", "\"Hello World!\"", ")"]
+          },
+          "theory": [
+            {
+              "meaning": "print is a built-in function. The quoted text is passed to it as an argument and displayed in the console.",
+              "concept": "A function call uses parentheses to pass values. Quotation marks make the characters a string.",
+              "keywords": ["print", "()", "\"...\""],
+              "illustration": "output"
+            }
+          ],
+          "debugLines": ["pritn(\"Hello, World!\")"],
+          "debugFeedback": "Check the spelling of the built-in output function. Python uses print, all lowercase.",
+          "practice": {
+            "title": "Personalized greeting",
+            "statement": "Write a program that reads one name and prints a greeting in the exact format shown.",
+            "input": "One name on a single line.",
+            "output": "Print Welcome, followed by the name and an exclamation mark.",
+            "samples": [
+              {
+                "input": "Amina",
+                "output": "Welcome, Amina!"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "java": {
+      "name": "Java",
+      "fileName": "Main.java",
+      "practicals": [
+        {
+          "id": "001",
+          "title": "Hello, World!",
+          "concept": "Program structure and output",
+          "sourceLines": [
+            "public class Main {",
+            "    public static void main(String[] args) {",
+            "        System.out.println(\"Hello, World!\");",
+            "    }",
+            "}"
+          ],
+          "algorithm": [
+            "Begin the program.",
+            "Declare the Main class.",
+            "Enter the main method, where the Java runtime begins execution.",
+            "Print Hello, World! followed by a line break.",
+            "Finish the method and class."
+          ],
+          "blocks": [
+            "public class Main {",
+            "    public static void main(String[] args) {",
+            "        System.out.println(\"Hello, World!\");",
+            "    }",
+            "}"
+          ],
+          "hints": [
+            "A Java program's code lives inside a class.",
+            "The runtime starts at the main method.",
+            "System.out.println writes text and then ends the line."
+          ],
+          "errors": {
+            "2": [
+              {
+                "lineIndex": 2,
+                "replacement": "        System.out.println(\"Hello World!\");"
+              }
+            ],
+            "3": [
+              {
+                "lineIndex": 2,
+                "replacement": "        System.out.prinln(\"Hello, World!\");"
+              },
+              {
+                "lineIndex": 1,
+                "replacement": "    public void main(String[] args) {"
+              }
+            ],
+            "4": [
+              {
+                "lineIndex": 0,
+                "replacement": "public class Greeting {"
+              },
+              {
+                "lineIndex": 2,
+                "replacement": "        System.out.println(\"Hello World!\");"
+              },
+              {
+                "lineIndex": 1,
+                "replacement": "    public static void main(String[] args) {"
+              }
+            ]
+          },
+          "theory": [
+            {
+              "meaning": "This declares a public class named Main. Java program code is organized inside classes.",
+              "concept": "A class provides a named container for related program code. The opening brace begins its body.",
+              "keywords": ["public", "class", "Main", "{"],
+              "illustration": "class"
+            },
+            {
+              "meaning": "This method signature marks the entry point the Java runtime calls to start the program.",
+              "concept": "The runtime looks for this exact public static main method and supplies command-line arguments.",
+              "keywords": ["public", "static", "void", "main", "String[]", "args"],
+              "illustration": "entry"
+            },
+            {
+              "meaning": "System.out.println writes the quoted string to the console and then moves to a new line.",
+              "concept": "The println method is called on Java's standard output stream with a string argument.",
+              "keywords": ["System.out", ".", "println", "()", "\"...\"", ";"],
+              "illustration": "output"
+            },
+            {
+              "meaning": "This closing brace ends the main method.",
+              "concept": "The inner brace closes the method body before the class body ends.",
+              "keywords": ["}"],
+              "illustration": "block"
+            },
+            {
+              "meaning": "This closing brace ends the Main class.",
+              "concept": "The outer brace closes the class body.",
+              "keywords": ["}"],
+              "illustration": "block"
+            }
+          ],
+          "debugLines": [
+            "public class Main {",
+            "    public static void main(String[] args) {",
+            "        System.out.prinln(\"Hello, World!\");",
+            "    }",
+            "}"
+          ],
+          "debugFeedback": "Inspect the method name on System.out. The standard output method is println.",
+          "practice": {
+            "title": "Personalized greeting",
+            "statement": "Write a program that reads one name and prints a greeting in the exact format shown.",
+            "input": "One name on a single line.",
+            "output": "Print Welcome, followed by the name and an exclamation mark.",
+            "samples": [
+              {
+                "input": "Amina",
+                "output": "Welcome, Amina!"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
